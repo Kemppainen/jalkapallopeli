@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Euroopan jalkapallopeli ⚽</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0a1a0a;--card:#122212;--accent:#2ecc71;--accent2:#145a28;--gold:#f5c518;--red:#e94560;--text:#eee;--muted:#8aaa8a;--field:#1a3a1a;--panel:#0d1f0d}
+html,body{height:100%;overflow:hidden;touch-action:none}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100dvh}
+
+/* === TOP BAR === */
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;background:var(--panel);border-bottom:2px solid var(--accent2);
+  flex-shrink:0;min-height:44px;z-index:10;
+}
+.top-bar .title{font-family:'Fredoka',sans-serif;font-size:1.05em;color:var(--gold)}
+.top-bar .title span{color:var(--accent)}
+.top-bar .score{font-family:'Fredoka',sans-serif;font-size:.95em;color:var(--gold)}
+.top-bar .score small{color:var(--muted);font-weight:400}
+
+/* === MAP AREA === */
+.map-area{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at center,var(--field),#070f07);touch-action:none}
+.map-area svg{position:absolute;top:0;left:0;transform-origin:0 0}
+.cp{stroke:rgba(255,255,255,.18);stroke-width:.5;cursor:pointer;transition:fill .12s}
+.cp:hover{stroke:var(--accent);stroke-width:1;filter:brightness(1.15)}
+.cp.hl{stroke:var(--gold);stroke-width:2;animation:pulse .8s infinite alternate}
+.cp.ok-pick{fill:var(--accent)!important;stroke:#fff;stroke-width:1.5}
+.cp.no-pick{fill:var(--red)!important;stroke:#fff;stroke-width:1.5}
+@keyframes pulse{0%{filter:brightness(1)}100%{filter:brightness(1.35)}}
+.cl{font-family:'Nunito',sans-serif;font-size:5px;fill:rgba(255,255,255,.7);pointer-events:none;text-anchor:middle;dominant-baseline:central;font-weight:700;paint-order:stroke;stroke:#000;stroke-width:.5px;stroke-opacity:.4}
+.cl.sm{font-size:3.2px}
+
+/* Zoom controls */
+.zoom-btns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.zoom-btn{width:40px;height:40px;border-radius:10px;border:none;background:rgba(18,34,18,.85);color:var(--accent);font-size:1.4em;font-weight:700;cursor:pointer;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}
+.zoom-btn:active{background:var(--accent);color:#000}
+
+/* Country name popup */
+.name-pop{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(18,34,18,.9);border:2px solid var(--gold);border-radius:12px;padding:6px 16px;font-family:'Fredoka',sans-serif;color:var(--gold);font-size:.95em;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s;white-space:nowrap;backdrop-filter:blur(4px)}
+.name-pop.show{opacity:1}
+.name-pop .np-sub{color:var(--muted);font-family:'Nunito',sans-serif;font-size:.82em;font-weight:400}
+
+/* === BOTTOM PANEL === */
+.bottom-panel{
+  flex-shrink:0;background:var(--panel);border-top:2px solid var(--accent2);
+  padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+  z-index:10;
+}
+.question-row{text-align:center;margin-bottom:8px}
+.question-row .q{font-family:'Fredoka',sans-serif;font-size:1.1em;color:var(--gold);line-height:1.3}
+.question-row .sub{font-size:.82em;color:var(--muted);margin-top:2px}
+
+.fb-row{text-align:center;min-height:28px}
+.fb{font-family:'Fredoka',sans-serif;font-size:.95em;padding:3px 12px;border-radius:12px;display:inline-block;animation:pop .25s}
+.fb.ok{background:rgba(46,204,113,.2);color:var(--accent)}
+.fb.no{background:rgba(233,69,96,.2);color:var(--red)}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+
+.inp-row{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.inp-row input{font-family:'Nunito',sans-serif;padding:8px 12px;border:2px solid var(--accent2);border-radius:12px;background:var(--card);color:var(--text);font-size:1em;outline:none;width:170px;-webkit-appearance:none}
+.inp-row input:focus{border-color:var(--gold)}
+.btn{font-family:'Fredoka',sans-serif;padding:8px 16px;border:none;border-radius:12px;color:#000;cursor:pointer;font-size:.9em;font-weight:600;transition:filter .15s}
+.btn:active{filter:brightness(1.2)}
+.btn-green{background:var(--accent)}
+.btn-gold{background:var(--gold)}
+.btn-dim{background:#444;color:var(--text)}
+.btn-hint{background:var(--accent2);color:var(--text)}
+
+/* === MODE SELECTOR (overlay) === */
+.mode-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(6px);
+}
+.mode-overlay.hidden{display:none}
+.mode-card{
+  background:var(--panel);border:2px solid var(--accent);border-radius:20px;
+  padding:24px 20px;max-width:340px;width:90%;text-align:center;
+}
+.mode-card h2{font-family:'Fredoka',sans-serif;color:var(--gold);font-size:1.4em;margin-bottom:4px}
+.mode-card p{color:var(--muted);font-size:.85em;margin-bottom:16px}
+.mode-list{display:flex;flex-direction:column;gap:8px}
+.mode-item{
+  padding:14px;border-radius:14px;background:var(--card);border:2px solid var(--accent2);
+  cursor:pointer;text-align:left;transition:all .15s;
+}
+.mode-item:active{background:var(--accent2);border-color:var(--accent)}
+.mode-item .mi-title{font-family:'Fredoka',sans-serif;color:var(--accent);font-size:1.05em}
+.mode-item .mi-desc{color:var(--muted);font-size:.8em;margin-top:2px}
+
+/* Menu button */
+.menu-btn{background:none;border:2px solid var(--accent2);border-radius:8px;color:var(--accent);font-size:.85em;padding:4px 10px;cursor:pointer;font-family:'Fredoka',sans-serif}
+.menu-btn:active{background:var(--accent2)}
+</style>
+</head>
+<body>
+
+<!-- MODE SELECTOR -->
+<div class="mode-overlay" id="modeOv">
+  <div class="mode-card">
+    <h2>⚽ Jalkapallopeli</h2>
+    <p>Valitse pelimuoto</p>
+    <div class="mode-list">
+      <div class="mode-item" onclick="startMode('player')">
+        <div class="mi-title">⭐ Pelaaja → Maa</div>
+        <div class="mi-desc">Mistä maasta pelaaja on? Klikkaa kartalta.</div>
+      </div>
+      <div class="mode-item" onclick="startMode('famous')">
+        <div class="mi-title">🏟️ Maa → Pelaaja</div>
+        <div class="mi-desc">Maa näkyy kartalla, nimeä pelaaja.</div>
+      </div>
+      <div class="mode-item" onclick="startMode('club')">
+        <div class="mi-title">🏆 Seura → Maa</div>
+        <div class="mi-desc">Missä maassa seura pelaa? Klikkaa kartalta.</div>
+      </div>
+      <div class="mode-item" onclick="startMode('nick')">
+        <div class="mi-title">🎯 Lempinimi / Liiga</div>
+        <div class="mi-desc">Tunnista maa lempinimestä tai liigasta.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="title">⚽ <span>Futis</span>visa</div>
+  <div class="score" id="scoreDisp"><small>0 / 0</small></div>
+  <button class="menu-btn" onclick="showMenu()">Valikko</button>
+</div>
+
+<!-- MAP -->
+<div class="map-area" id="mapArea">
+  <svg id="mSvg" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+    <rect width="800" height="600" fill="transparent"/>
+  </svg>
+  <div class="zoom-btns">
+    <button class="zoom-btn" onclick="zoomIn()">+</button>
+    <button class="zoom-btn" onclick="zoomOut()">−</button>
+    <button class="zoom-btn" onclick="zoomReset()" style="font-size:1em">⟲</button>
+  </div>
+  <div class="name-pop" id="namePop"><span id="npName"></span><br><span class="np-sub" id="npSub"></span></div>
+</div>
+
+<!-- BOTTOM PANEL -->
+<div class="bottom-panel" id="btmPanel">
+  <div class="question-row">
+    <div class="q" id="qT">Valitse pelimuoto!</div>
+    <div class="sub" id="subT"></div>
+  </div>
+  <div class="fb-row" id="fbA"></div>
+  <div class="inp-row" id="inA"></div>
+</div>
+
+<script>
+const C=[{"id":"826","name":"Iso-Britannia","capital":"Lontoo","color":"#7b68ae","path":"M221.6,382L213.5,384.8L210.5,382.4L207.4,382.7L208.7,381.5L206,380.4L201.4,382L198.1,378.5L208.2,372.5L209.7,369.5L208.6,364.3L203.4,365.9L207.1,361.2L214.7,358.4L217.7,359.6L218,357.2L220.9,358.9L218,356L219.8,346.6L217.1,347.3L213.2,341L218.3,335.4L213.6,335.5L209.9,337.9L202.1,337L201.3,339.2L199.2,336.8L203.4,327.4L201.5,324.5L202,321L204.2,320.9L202.3,317.6L198.4,321.7L200.5,316.5L197,319.7L195.4,329L193.5,329.4L198.7,308.5L194.5,312L190.2,309.1L193.8,307.1L192.6,306.3L195.4,301.2L193,298.1L195.2,296.4L193.7,294.5L195,291.1L199,291.1L196.7,288.2L197.4,285.5L200.4,285.1L200.7,280L205.6,281.1L218.1,279.2L216.7,284.2L209.6,289.9L210.8,292.1L208.3,295.9L214.9,293.8L227,294L229.7,297.5L222.3,311.5L215.8,314.5L219.6,314L221.6,316.2L216.2,319.3L211.4,318.6L226.3,321.4L230.8,326.4L234.6,339L245,347.4L243.9,348.8L246.9,354.7L239.8,353L243.2,353.5L248.3,358.5L249,360.9L246.2,364.5L248.8,365.8L250.9,363.6L255.4,363.7L261.4,367.6L260.3,375.3L256.6,379.6L252.6,380.6L253.9,382.7L249.7,384.1L258.7,385.5L258.5,387.9L254.5,391.3L247.7,393.5L233,391.7L232.1,393.7L227.4,394L227.3,395.6L218.6,394.1L214.9,395.2L212.4,400.3L207.8,398.3L202.1,400.1L199.4,403L194.8,402.8L207.8,387.8L217.4,387.6L221.6,382Z M207.8,358.7L208.8,359.5L206.2,361.3L204.4,357.8L207.8,358.7Z M222.7,269.5L224,268.4L222.7,269.5Z M236.4,248.1L235.9,244.6L236.4,248.1Z M233.9,247.8L236.3,249.3L234,258.8L234.1,254.2L230.7,252.4L233.4,251.2L231.7,248.1L233.5,246.5L233.9,247.8Z M238.8,243L237.6,245.2L238.8,243Z M217.1,276.6L215,274.7L217.1,276.6Z M219.3,277.4L218.3,276.1L219.3,277.4Z M218.1,272.8L220.5,274.8L215.6,273.7L216.3,270.9L218.1,272.8Z M221,270.2L218.2,267.8L221,270.2Z M185.9,311.2L187,309.9L185.9,311.2Z M199.5,328.2L197.5,327.7L197.6,324.3L199.5,328.2Z M193.4,314.8L188.6,315.6L190.1,312.6L188.6,310.9L190.5,310.2L193.6,312.6L193.4,314.8Z M190.2,321L190.9,324.5L188.6,325.8L187.2,322.8L190.2,321Z M191.7,322.7L190.7,321.6L193.9,318.2L191.7,322.7Z M189.6,283.5L186.4,287.8L187.5,288.9L182.2,293L183.6,290.3L181.5,286.4L184.8,286.3L184.3,284.5L189.2,281.3L189.6,283.5Z M188.9,305.4L187.5,304.6L188.9,305.4Z M190.1,297L190.2,300L194.4,300.9L191.5,304.2L191.1,301.7L189,302L184.5,298L188.6,294.4L190.1,297Z M180.5,294.3L180.7,296.6L177.7,295.5L180.5,294.3Z M180.1,303.1L178.6,299L180.1,303.1Z M189.4,347.9L185.5,348.3L182.3,343.3L179.4,347.2L176.8,347.1L171.9,342.6L175.5,340.6L174.1,339.1L177.3,338.1L180.3,333.4L190.2,331.5L194,337.4L192.5,339.9L195.2,339.6L196.2,342L194.4,341.3L195,345.2L191.2,348.4L189.4,347.9Z M236.2,394.4L234.5,395.8L231.6,394.8L233.9,393.3L236.2,394.4Z","cx":209.3,"cy":324.4,"players":["Bellingham","Saka","Kane","Foden","Rice","Palmer","Rashford","Alexander-Arnold"],"clubs":[["Manchester City","Iso-Britannia"],["Liverpool","Iso-Britannia"],["Arsenal","Iso-Britannia"],["Manchester United","Iso-Britannia"],["Chelsea","Iso-Britannia"],["Tottenham","Iso-Britannia"],["Newcastle","Iso-Britannia"]],"nickname":"Three Lions","nickFi":"Kolme leijonaa","league":"Premier League"},{"id":"804","name":"Ukraina","capital":"Kiova","color":"#66a3d2","path":"M592.4,440.2L586.3,440.4L579.5,444.8L570.7,445.9L563.8,452.2L565.4,448.2L561.9,451.2L562.8,456.7L560.4,453.8L552.4,451L549,452.8L546.9,451.4L540.4,452.5L534.5,450.1L536.1,448.3L532,446.8L539.3,447.7L541.3,446L536.5,445.7L533.8,438.7L534.9,445.6L531.8,445.4L532.1,444.1L525.1,446.8L519.9,455.1L514.6,456.8L515.2,462.3L512.5,460.4L506.7,462.6L501.7,460.1L504.3,459.3L508.3,452.9L508.4,447.9L519.1,448.4L516.8,443.4L514,441.8L513.7,438L510,435.3L510,429.4L495.7,423L489.3,424.1L484.4,426.4L483.1,429.1L471.6,432.5L467.9,429.6L456.3,427.9L453.3,429.6L446.5,423.9L446.6,421.8L450.2,415.4L453,415.9L451.2,409.4L464.3,396.5L464.4,392L460.4,386.2L459.9,382.2L463.3,382.4L466.8,378.7L481,378.1L492,380.3L497.1,384L501.4,382.2L506.4,384.6L509.8,381.9L512,385.2L519.4,384L522.8,386.8L522.7,382.4L526.8,376.3L537.1,376.2L540,372.7L551.8,372.2L557.8,379.9L555.3,381.2L556.1,386.9L563.8,387.6L566.1,389.7L568.6,398.7L573.4,398.1L577.9,400.8L585.2,398.1L590.9,404.5L592.8,402.8L609.3,409L609.6,413.1L605.7,416.2L608.7,418.6L605.4,421.5L608.3,426L606.6,430.4L598.6,430.8L593.8,433.8L592.4,440.2Z M536.2,451L531.6,449L536.2,451Z","cx":529.8,"cy":422.6,"players":["Mudryk","Zinchenko","Dovbyk","Lunin","Tsygankov"],"clubs":[["Shakhtar Donetsk","Ukraina"],["Dynamo Kiova","Ukraina"]],"nickname":"Sinyo-zhovti","nickFi":"Sinikeltaiset","league":"Premier-liha"},{"id":"792","name":"Turkki","capital":"Ankara","color":"#c17c52","path":"M481.3,520.6L478.6,520.7L481.3,520.6Z M622.3,505.4L631,506.3L633.9,504.9L641.5,511.9L641.9,520.8L647.5,521.7L652.3,525.9L650.2,524.7L648.4,528.4L645.1,528.9L649,540.1L646.8,544.6L650,546.4L652.1,551.2L647.4,554.4L645.9,551L633.8,550.3L630.9,552.8L628.6,551.1L622.3,553.3L615,553.2L602.8,557.5L592.2,555.2L585.3,557.9L578.3,556.3L578.1,562.2L573.7,566.3L571.4,565.4L570.6,561.4L574,557.7L572.8,555.1L566.8,558.6L559.6,556.4L551.4,562.7L543.3,564.2L530.2,556.3L523.8,555.6L522,561.8L515.1,563L510.1,560.5L508.6,557.2L494.8,557.2L502,553.9L493.1,554.4L495.5,552.5L491.3,547.3L492.8,543.9L484.3,540.7L485.6,536.8L487.7,540.1L492,538.9L488.6,536.1L490.8,534.2L487.8,529.8L489.8,527L482.7,527.9L483.3,522.3L488.3,517.8L497.3,518.6L498.6,516.5L499.4,518.1L508.9,517.9L506.9,516.3L508.4,515.2L516.5,514L509.6,511.6L510.2,508.7L529.3,510L538.8,503L547.7,499.9L563.3,499.3L568.3,504.1L572.8,503.6L576,508.1L579.4,507.1L593.9,512L603.4,510L611,511.6L622.3,505.4Z M499.9,500.3L501.6,505L509.4,508.6L508.4,511.1L495.2,511.4L483.5,521.3L483.9,518.7L488.8,515.3L482,514.2L487.3,506.7L484.6,502.5L492.9,498.9L495.5,500.9L499.9,500.3Z","cx":549.1,"cy":530.9,"players":["Çalhanoğlu","Yıldız","Güler","Ünder"],"clubs":[["Galatasaray","Turkki"],["Fenerbahçe","Turkki"],["Beşiktaş","Turkki"]],"nickname":"Ay-Yıldızlılar","nickFi":"Puolikuu ja tähti","league":"Süper Lig"},{"id":"756","name":"Sveitsi","capital":"Bern","color":"#d95555","path":"M332.2,434.9L331.9,440.6L337.7,443.2L339.7,441.5L340.7,442.6L340.4,446.8L337.3,446.2L337.7,450.6L335.5,449L332.2,449.8L330.2,447.5L327,455.5L322.2,448.1L316.5,454.4L309.8,454.6L307.2,451.5L307.3,448.6L305.5,448.2L300,451.7L301.4,446.6L309.8,435.3L322.5,434L323.6,431.8L332.2,434.9Z","cx":324.2,"cy":445.3,"players":["Xhaka","Shaqiri","Sommer","Akanji","Embolo"],"clubs":[["Basel","Sveitsi"],["Young Boys","Sveitsi"],["Zürich","Sveitsi"]],"nickname":"Nati","nickFi":"Maajoukkue","league":"Super League (Sveitsi)"},{"id":"752","name":"Ruotsi","capital":"Tukholma","color":"#2d82a8","path":"M418.8,291.9L416.5,293.9L417.3,298.7L410.4,306L411.7,303.5L410.3,296.2L414,291.9L417.3,290.6L418.8,291.9Z M395.7,315.6L394.7,311.4L400.2,299.5L395.7,315.6Z M349.1,272.7L351.4,274.5L351.8,263.6L354,259.1L359.1,255L360,249.2L357.3,239.8L361.1,238.8L362.6,233.7L356.1,227.3L357.4,217.2L354.7,198.8L356.2,193.1L361.8,185.5L365.6,184L372.4,185.2L374.1,182.1L373.5,176.6L369.6,174.3L377.2,160L377.7,143.2L386.3,139.6L385.7,135.7L394.6,123.7L392.1,115.7L396.3,111.3L398.1,105.4L402.9,100.8L408.3,103.9L411.8,90.5L426.9,95.1L429.4,92.3L426.9,90.9L430.4,83.8L428.3,79.8L432.9,79.4L445.3,91.3L453.1,94.8L460.2,104.1L458.5,114.6L461.1,115.8L460.5,123.5L463.4,129L460.5,138L464.9,149.9L455.4,151.3L452.1,148.5L450.2,150.1L449,148.7L447.6,154.1L446.1,153.8L444.3,157.6L441.4,157.9L441.8,160.8L440,159.7L441.5,163.6L437.5,169.8L441,176.6L434.1,188L424.7,195.6L421.4,195.3L418.5,199.8L414.6,200.9L411.9,204.3L413.6,204.4L413.3,206.1L410.6,208.1L408.2,206.3L409.4,211.5L407.6,213.3L403.7,213.2L405.8,218.1L403.4,224.7L404.2,227.9L401.8,227.2L401.2,229.8L402.3,245L406,247.8L408.7,246.8L416.8,256.4L417.9,260.8L408.8,267.4L414.1,266.8L411.7,271.5L399.8,278.8L392.9,279.1L399.3,281.5L396.8,282.4L396.8,297.1L394.1,309.3L389.4,318.1L379.9,317.5L379.6,319.5L376.4,320.3L374.4,328.9L362.7,328.7L363.5,323.7L358.9,315.6L361.9,316L360.6,313.4L362.4,313.2L362.7,310.7L358.5,306.3L349.5,283.9L347.8,283.4L346.9,273.5L347.3,272L349.1,272.7Z M419.6,290.5L421.1,289.9L419.6,290.5Z M412.8,272.8L413.3,271.5L412.8,272.8Z M414.5,265.6L415.4,264.5L414.5,265.6Z","cx":402.6,"cy":220.4,"players":["Isak","Kulusevski","Gyökeres","Forsberg","Lindelöf"],"clubs":[["Malmö FF","Ruotsi"],["AIK","Ruotsi"]],"nickname":"Blågult","nickFi":"Sinikeltaiset","league":"Allsvenskan"},{"id":"724","name":"Espanja","capital":"Madrid","color":"#cc6633","path":"M260.3,536.5L258.5,536.1L260.3,536.5Z M274.3,524.4L277.2,525.4L273.7,529.7L267.3,526.8L272.1,523.1L274.8,522.6L274.3,524.4Z M284.8,523.9L280.8,521.5L284.1,521.8L284.8,523.9Z M258.9,533.9L256.9,534L258,532.1L260.5,532L258.9,533.9Z M229.5,484L233,485.9L232.6,488.1L245.4,492.2L251.5,492.2L252.1,490.4L258,492.2L259,495.1L275,495.1L275.3,500.6L264.7,508L255.2,510.5L252.3,513.1L253.9,514.2L251.2,515.4L242.9,527.4L244,532.3L247.6,535.6L241.1,540.3L238.4,546.1L239.3,547.6L230.9,550.1L226,556.9L206.2,557.1L198.9,560.2L196.3,563.8L193.1,563.7L187.9,558L189.4,555.1L187.8,556L183.6,551.3L178.6,552.3L177.8,548.7L182.7,541.7L179.2,538.8L182.4,532.4L177.5,525.8L182.6,524.3L182,520.3L184.1,518.4L183.1,510.7L189.4,504.9L186.5,503.7L185.8,500.6L171.9,502.1L170.8,498.4L165.5,500.8L166.7,495.3L165.9,492.7L163.9,493.3L164.9,491L162,488.9L162.6,486.7L176,479.8L181.8,482.3L192.8,481.2L204.8,483.9L213.1,482.7L218.2,484.4L229.5,484Z","cx":223.4,"cy":518.6,"players":["Yamal","Pedri","Gavi","Rodri","Morata","Olmo","Williams"],"clubs":[["Real Madrid","Espanja"],["Barcelona","Espanja"],["Atlético Madrid","Espanja"],["Athletic Bilbao","Espanja"],["Sevilla","Espanja"]],"nickname":"La Roja","nickFi":"Punainen","league":"La Liga"},{"id":"703","name":"Slovakia","capital":"Bratislava","color":"#b0c4de","path":"M450.2,415.4L446.3,424L442.8,424.6L440.4,422L431.6,422.3L426.8,427.1L423.8,426.2L417.3,428.3L415.7,431.6L406.9,431.8L400.8,428.5L398.8,424.1L401.2,418.4L406.9,417.8L414.5,410.1L419.5,411.2L422.1,408.7L425.4,413.9L430.5,411.4L435.8,412.3L438.3,410.8L450.2,415.4Z","cx":424.8,"cy":419.8,"players":["Škriniar","Lobotka","Hamšík","Duda"],"clubs":[["Slovan Bratislava","Slovakia"]],"nickname":"Repre","nickFi":"Maajoukkue","league":"Niké Liga"},{"id":"705","name":"Slovenia","capital":"Ljubljana","color":"#8fbc8f","path":"M395.6,447.4L387.6,451.1L387.8,455.1L384.3,456.9L384.9,459.9L380.5,459.9L377.9,457.6L376.1,459.7L369,459.3L371.7,458.1L368.1,453.6L369.4,451.4L367.2,450.3L370.1,447.2L377.8,448.6L381.9,445.9L390.5,445.3L391.8,443L393.5,443.1L395.6,447.4Z","cx":381.1,"cy":452,"players":["Oblak","Šeško","Elšnik"],"clubs":[["NK Maribor","Slovenia"],["Olimpija Ljubljana","Slovenia"]],"nickname":"Zmajčeki","nickFi":"Lohikäärmeet","league":"PrvaLiga"},{"id":"688","name":"Serbia","capital":"Belgrad","color":"#bc8f8f","path":"M451.7,474.4L448.7,479.7L453.9,487.5L449.3,491L449.2,496.3L441.4,497.2L443.1,492.4L439.8,491.5L434.5,485.7L430.3,490.6L420.1,483.5L422.6,481.3L420.4,477.5L423.4,476.6L419.3,473.3L421.4,467.1L418.2,467L418.7,463.8L421.8,462.9L418.2,460.7L417.3,454.3L423.7,451.4L429.1,452L434.2,456.5L434.2,459.7L440.5,463.4L439.5,465.5L441.1,466.6L439.6,467.5L446.2,470.8L451.2,469.5L449.8,472L451.7,474.4Z","cx":434.7,"cy":473.4,"players":["Vlahović","Milinković-Savić","Tadić","Jović"],"clubs":[["Crvena Zvezda","Serbia"],["Partizan","Serbia"]],"nickname":"Beli Orlovi","nickFi":"Valkoiset kotkat","league":"SuperLiga"},{"id":"643","name":"Venäjä","capital":"Moskova","color":"#6b8e6b","path":"M790,392.5L785.7,397L779.9,394.4L775.1,389.5L770.3,389.1L766.8,391.8L762.9,389.5L758.2,390.1L750.9,395.9L741.4,390.2L740.6,396.5L736,388.8L729.6,383.9L722.6,383.9L719.4,380.8L711.5,384L706.5,380.6L701.5,386.5L686.8,395.5L688.1,404.4L685.1,405.7L678.5,398.5L675.5,399.3L671.1,407.4L670.3,411.7L672.4,414.4L669.4,418.8L669,423.8L672.7,426.1L674.7,432.2L682.7,432.6L689.9,444.1L686.2,444.3L686.1,446.2L692.5,450L687.4,452.4L687.8,454.7L677.8,458.5L676.4,457.2L675.3,462.8L669.5,470.6L674.9,475.9L676.3,482.3L678,478.5L676.3,488.3L686.4,501.7L679.9,508.8L676.8,508.6L669.8,502.1L659.8,497.7L659.9,494.1L652.8,491.4L651.9,493L649.5,491.5L643.3,493.5L642.9,491.5L633.6,486.7L623,486.1L614.5,482.5L610,482.1L608.4,483.8L597,473.8L578.2,463.9L580.9,462L578.9,461L580.2,460.3L583.3,462.2L587.3,460.9L589.8,453.5L594.9,452.4L588.3,445.8L595,445.4L594.5,443.6L602.2,440.5L601.3,438L592.4,440.2L592.3,437.4L593.1,434.5L597.9,431L606.6,430.4L608.3,426L605.4,421.5L608.7,418.6L605.7,416.2L609.6,413.1L609.3,409L592.8,402.8L590.9,404.5L585.2,398.1L577.9,400.8L573.4,398.1L568.6,398.7L566.1,389.7L563.8,387.6L556.1,386.9L555.3,381.2L557.8,379.9L551.8,372.2L540,372.7L538,375.8L533.9,375.5L532.1,366.5L529.3,363L530.8,360.5L537.3,361.9L542.4,358.5L542.3,356.9L540.1,353.5L533.8,351.8L534.5,348.7L530.6,346.3L527.6,342.1L528.4,340.2L525.2,337.9L526.8,334L525.7,325.8L520,322.3L513.2,324.7L512.2,320.9L507,320.8L501.1,317.8L500.7,311.8L498.4,307.1L496.5,307.2L498.2,300.3L493.9,296.7L497.8,291.3L495.1,285L494.6,276.7L501.1,267.2L500.3,260.4L502.8,261.9L504.5,259.3L508.3,259.7L510.2,256.8L519,258.9L519.5,257.5L515.4,253.5L509.5,253.6L505.6,250.5L504.4,245.4L497.9,247.8L528.7,213.7L531.9,205.6L528.6,200.3L517.8,190.5L522.7,184L517.8,175.4L518.9,171.3L514.3,166.7L516.3,163.2L514.4,161.4L515.3,153.5L518.8,152.4L518.7,150.3L509.4,127.2L517.8,110.4L511.9,101.7L506,98.8L504,92.1L506.8,84L503.5,82.5L510.4,78.6L512.4,73.3L518.7,70.1L519.5,65.2L525.7,67.6L525.8,61.7L531.9,63.7L536,61L535.9,57.5L545.2,63.1L544.3,66L537.6,64.3L539.5,69L545.1,69.2L544.9,71.6L549.2,70.2L546.4,78.6L551.3,73L563.3,75.1L565.9,73.8L571,75.8L588,87.4L594.4,95.1L598,95.8L604.7,101.5L607,101.8L606.9,99.7L612,106.8L617.4,109.4L618.9,119.2L620.9,120.4L619.4,128.6L609.5,139.7L596.4,144.5L567.9,137.7L561.7,133.2L558.6,134.5L558.3,132.3L546.5,128.3L543.7,124.5L544.5,123.1L535.1,121.5L546.7,131.7L547.1,134.9L551.1,136.7L548.4,139.1L555.2,141.2L560.5,146.9L560.7,152.8L557.9,158.2L563.6,177L569.1,178.2L575.6,185.4L584.8,189L590.2,186.4L591,183.7L590,179.3L583.1,177.6L578,171L577.2,167.2L579.5,166.3L580.3,162.6L582.7,162.2L591.5,168.9L606.4,174.4L609.1,170.6L612.6,170.4L606.8,159.1L607,154.1L614.9,146.6L622,143.3L628.7,135.1L637.9,137.3L641.7,140.7L640.7,143.3L643.5,143L645.8,145.7L649.3,131.9L648.8,126.3L647.5,122.8L642.9,119.4L647,99.6L646.4,95.7L638.8,87.8L645.3,90.7L654.7,90L662,92.3L669.3,106.4L658.7,108.5L653.1,116L659.1,120.9L662,127.3L667.5,129.2L678,125.4L680,112.3L688.7,110.1L688,105.4L691.7,106L705.7,95.9L717.4,90.9L721,95.2L724,92.2L720.6,89.3L733.8,80.4L740,80.4L733.7,82.4L735.3,83.9L733.4,88.7L734.9,93.3L728.9,97.1L735.3,98L739.9,96.5L742.1,99L748.4,90.3L754.1,88.4L763.9,90.6L773.4,82.8L774,84.1L780.2,80.2L784.3,86.3L781.9,89.1L781.8,93.1L787.5,95.2L790,87.1Z M747.9,5L757.8,28.6L768.5,38.3L764.1,41.8L757.2,38.1L757.7,42.5L755,40.1L751.9,41.1L750.9,39.2L745.1,39.8L741.4,38L741,39.5L730,34.6L732.1,33.5L732.6,29.1L737,28.1L730.2,22.5L729.8,17.3L716.9,19L714.6,17.7L712.4,11L712.9,5Z M570.6,162.4L570.3,166.5L568.1,163.1L570.6,162.4Z M633.2,131.3L631,129.5L633.2,131.3Z M725.6,21.9L728.3,25.8L726.7,32.2L724.1,26.7L719.7,24L720.1,22.1L725.6,21.9Z M681,459.6L680.7,457.7L681,459.6Z M701.7,75.9L701.3,79.1L700.1,77.3L695.9,83.5L687.2,86.5L685.2,84.8L684.1,74L688.8,68.6L692.3,68.2L701.7,75.9Z M790,63.4L786.7,63.2L784.4,59.1L780.5,59L776.2,49.8L781.4,45L790,54.1Z M435.9,330.7L432.6,335L435.3,336.1L438,335.7L438.4,330.9L450.5,333.9L452.9,337.1L452.3,344L423.6,342.6L427,335.9L431.9,334.8L435.9,330.7Z M550.5,452.3L551.1,450.8L560.4,453.8L567.4,461.7L577.5,460.7L575.9,464.6L567.5,464.2L564.1,467.7L560.7,467.7L552,472.5L549.2,470.7L550.1,464.3L540.6,460.6L551.2,454.1L550.5,452.3Z","cx":618.4,"cy":240.3,"players":["Golovin","Dzyuba","Miranchuk"],"clubs":[["Zenit Pietari","Venäjä"],["CSKA Moskova","Venäjä"],["Spartak Moskova","Venäjä"]],"nickname":"Sbornaja","nickFi":"Maajoukkue","league":"Premier-Liga (Venäjä)"},{"id":"642","name":"Romania","capital":"Bukarest","color":"#da8b6b","path":"M501.7,460.1L506.7,462.6L512.5,460.4L515.2,462.3L513.9,467.3L509.3,468.3L509.7,465.7L508.2,465.8L505.1,480.1L491.5,475.2L477.1,480.9L453.7,479L454.7,476.2L449.8,472L451.9,470.1L449.9,468.9L446.2,470.8L439.6,467.5L440.7,463.7L434.2,459.7L434.2,456.5L429.4,452.2L437.4,450.1L445.3,435.1L455.7,427.9L468.7,429.8L471.6,432.5L483.1,429.1L484.4,426.4L488.1,425.7L500.4,441.6L501.9,445.7L500.4,458.3L501.7,460.1Z","cx":475.7,"cy":457.3,"players":["Stanciu","Drăgușin","Man","Hagi"],"clubs":[["Steaua Bukarest","Romania"],["CFR Cluj","Romania"]],"nickname":"Tricolorii","nickFi":"Kolmiväriset","league":"SuperLiga (Romania)"},{"id":"620","name":"Portugali","capital":"Lissabon","color":"#36a862","path":"M166.2,500.7L170.8,498.4L171.9,502.1L185.8,500.6L186.5,503.7L189.5,505.2L183.1,510.7L184.1,518.4L182,520.3L182.6,524.3L177.5,525.8L182.4,532.4L179.2,538.8L182.7,541.7L178.3,546.5L178.6,552.3L174.7,554.1L164.2,553.8L165.9,549.7L165.3,538.9L167.2,539.1L162.2,538.9L161.9,536.7L166.1,532.1L163,535.7L159.9,535.9L167,513.9L166.2,500.7Z M18.8,554.6L17.3,554.2L18.8,554.6Z M13.2,545.3L17.4,545.4L15.1,546.7L13.2,545.3Z","cx":142.2,"cy":531.4,"players":["Ronaldo","Bruno Fernandes","Bernardo Silva","Rafael Leão","Diogo Jota","Rúben Dias"],"clubs":[["Benfica","Portugali"],["Porto","Portugali"],["Sporting CP","Portugali"]],"nickname":"Seleção das Quinas","nickFi":"Kilpien joukkue","league":"Primeira Liga"},{"id":"616","name":"Puola","capital":"Varsova","color":"#d4837b","path":"M459.9,383.4L464.4,392L464.3,396.5L451.2,409.4L452.7,416.1L442.1,411.1L430.5,411.4L427.7,414L425,413.7L425.2,411.6L422.1,408.7L417.8,411.3L414.2,405L405.4,401.7L406.4,399.5L403.8,400.2L398.9,397.9L399.9,400.4L396.7,402.2L392.8,397.9L394.7,396L393.5,394.9L391,395.5L381.8,390.1L380.1,392.2L382,387L378.2,379.2L379.6,376L378.4,369.7L374,364.9L376.5,360.4L375.1,353L378.1,354.2L377.8,351.6L374.7,349.8L392.6,345L396,341.2L409.8,337.1L415.9,339.3L413,338.4L414.4,341.8L417.9,344.1L423.6,342.6L453.5,343.5L458.5,347.1L462.5,362.8L462.6,367.3L456,373L460.4,376.4L459.9,383.4Z","cx":414.3,"cy":379.6,"players":["Lewandowski","Szczęsny","Zieliński","Milik","Zalewski"],"clubs":[["Legia Varsova","Puola"],["Lech Poznań","Puola"]],"nickname":"Biało-czerwoni","nickFi":"Valkopunaiset","league":"Ekstraklasa"},{"id":"578","name":"Norja","capital":"Oslo","color":"#3a7ca5","path":"M432.9,79.4L428.3,79.8L430.4,83.8L426.9,90.9L429.4,92.3L426.9,95.1L411.8,90.5L408.3,103.9L402.9,100.8L398.1,105.4L396.3,111.3L392.1,115.7L394.6,123.7L385.7,135.7L386.3,139.6L377.7,143.2L377.2,160L369.6,174.3L373.5,176.6L373.4,183.6L372.4,185.2L363.6,184.5L356.2,193.1L354.7,198.8L357.4,217.2L356.1,227.3L362.6,233.7L361.1,238.8L357.3,239.8L360,249.2L359.1,255L354,259.1L351.8,263.6L351.4,274.5L349.9,274.7L348.9,271.6L344.1,270.3L341.9,260.7L338.1,273.1L335.1,273.9L332.5,271.4L333.4,273.7L319.9,287L313.5,288.9L305.6,287.7L306.2,285.1L300.7,283.3L295.9,277.7L296.7,273.1L301.1,275.4L303.5,273.3L301.1,274.1L299.2,271.7L299.8,268.4L303.9,264.1L294.4,270.6L292.4,269.6L293.9,262.7L298.2,262.5L302.2,259.8L297.8,259.1L301.5,252.9L304.9,249.9L305,254.2L309.3,248.2L301.6,251L292.5,262.8L293,255.3L297.4,254.7L293.8,253.4L292.4,249.3L297,245.2L293.4,247.2L292.2,246.1L291.2,239.2L307.3,237.4L309.7,240.6L309.7,238.3L314.8,236.2L312.4,234.6L313.3,232.3L310.9,237L305.7,234.8L303.7,237.5L294.1,238L292.1,236.6L291.2,232.3L294.2,231.4L291.1,228.6L290.5,224.5L300.4,226.1L306.9,224.6L292.6,223.1L292.5,219.4L294.4,219.6L299.4,214.9L305.5,215L301.5,215L303.4,211.3L315.2,212.2L314.2,210.2L318.8,208.4L306.9,209.3L308.7,205.5L314.5,202.4L319.3,202.5L324,207L319.8,201.2L320.8,198.9L324.1,197.9L321.6,194.9L323.6,193L328.7,193.2L328.9,195.7L333.8,192.6L336.7,197L343.4,195.6L343.1,192.6L348.9,189.2L347.2,187.4L349.7,185.4L347.5,184.9L344.8,187L345,189.8L337,194.7L334.4,191.2L332.8,191.6L333,189.4L341.6,177.4L350.3,171.1L350.7,169.6L348.3,170.9L350,166.5L356.1,162.5L357.4,164.4L361.4,161.8L363,159.3L358.4,162.4L355.8,158.8L360.9,147.9L364,146.8L361.8,143.8L373.1,139.8L364.8,141.1L365.6,132.6L369.4,129.3L372.4,129.3L369.6,126.9L373.8,122.4L385.6,120.6L376.8,119.1L381.5,112.5L387.2,117.4L388.1,113.7L384.1,111.9L384.6,108.3L380.6,110.5L380,107.3L382.3,104L387.5,104.2L384.7,101.5L391,97.9L393.8,105.7L392.8,95.9L396.5,93.9L399.6,95.1L405,93.5L396.2,92.6L395.6,91L403.5,84.9L406.4,77.9L410,76.6L411.4,69.2L416.9,72.9L414.6,68.7L418.1,67L419.9,62.5L424.4,61.1L423.9,70.3L426.9,60.7L430.1,57.7L430.3,65.7L428.2,72.2L431.6,67.5L433.9,68L432,63.9L432.9,58.5L437.8,59.1L440.2,56.1L445.1,60.4L443.6,54.8L439.5,50.6L448.3,49.9L451.6,47.2L457.6,56.8L457.4,51.3L467.3,38.9L465.9,35.8L469.5,31.3L474.9,35.4L476.5,33.6L479.5,35.1L472.5,51L473,53.7L474.5,53L486.2,33.6L487.6,32.9L488.3,35.1L486.9,46.3L490.6,43.7L492.3,37.9L495.6,36.4L492.8,32.7L496.1,29L503.3,32L502.7,35.8L498.8,39.5L502.2,39.8L501.5,50.3L507.3,34.8L509.8,34.9L515.5,40.3L518.5,38.9L519.8,42.9L523.3,43.4L526.3,46.5L526.5,49.7L520.3,53.3L506.8,52.8L514.3,57L515.1,62.6L518.7,63.3L520.1,59.7L521.8,63.1L522.3,61.4L525.8,61.7L525.7,67.6L519.5,65.2L518.7,70.1L512.4,73.3L508.5,79.7L507.4,76.1L511.9,69.1L510.1,64.4L497.5,54.8L491.9,58.7L486.9,58.2L482.3,63.9L479.4,80.5L472,89.7L463.5,84.9L457.3,88.4L449.1,86.7L441.7,73.8L437.6,74.4L436.9,79.3L432.9,79.4Z M290.8,238.3L289.4,238.4L289.9,236.5L290.8,238.3Z M291.9,251.6L292,253.6L290.8,252.7L290.8,249.3L291.9,251.6Z M517.5,61.3L515.8,62.1L516.4,58.7L518.4,60.3L517.5,61.3Z M354.4,153.5L352.6,154L352.8,152.3L354.4,152L354.4,153.5Z M322.6,191.8L321,191.4L325.3,189.2L325.5,191.1L322.6,191.8Z M319.3,198L316.6,196.5L319,195.5L319.3,198Z M458.4,36.1L452.9,43L448.6,43.6L445.3,40.1L454.1,38.7L458.4,36.1Z M477.9,27.7L482.8,31.4L479.5,32.5L475.4,30.5L477.9,27.7Z M460,42.8L459.4,46.3L455.3,49.1L453.7,46.9L454.6,44.3L459.4,41.1L460,42.8Z M463.6,42.3L460.9,42.5L461.5,37.8L464.2,40.2L463.6,42.3Z M371.6,97.1L373.7,98.2L365.8,103.2L366.4,99.5L371.6,97.1Z M363.5,105.9L364.3,101.5L363.5,105.9Z M383.8,81.6L385.4,85.3L383.9,89.1L376.5,88.1L377.8,84.5L380.1,85.1L380.7,82.3L382.2,82.7L382.2,80.3L383.8,81.6Z M425.1,51.1L428,53.3L427.3,54.5L425.2,54.5L423.6,49.9L425.1,51.1Z M434.3,54.2L431.4,54.5L431.7,51.4L434.7,51.4L434.3,54.2Z M420.5,54.8L423.7,55.9L421.2,60.8L418.2,62.2L416.2,66.6L410.3,67.1L409.8,65.4L412.7,61.7L415.2,61.7L418.6,55.5L419.3,50.4L420.5,54.8Z M359.3,147.9L359,146.4L361.4,145.6L359.3,147.9Z M358.4,145L359.4,141.6L360.3,143.3L358.4,145Z M347.7,168.7L343.2,168.6L346.8,166.5L347.7,168.7Z M404.5,66.1L409.1,68.4L408.6,75.6L404.4,75.7L400.8,79.9L398.3,78L400,71.7L403.3,71.3L402.1,69L404.5,66.1Z M388.7,90.4L393.4,83.3L395.6,88.7L390.7,94L385.8,96.1L384.4,94.7L378.5,98.6L375.1,98.8L375.1,97.3L378.1,94.1L382.7,93.1L385.6,89.1L386.2,79.3L391.4,73.2L388.7,90.4Z M164.6,35.4L163.3,35L170.1,27.7L173.2,26.7L173.2,30.3L164.6,35.4Z","cx":386.8,"cy":130,"players":["Haaland","Ødegaard","Sørloth"],"clubs":[["Rosenborg","Norja"],["Bodø/Glimt","Norja"]],"nickname":"Drillos","nickFi":"","league":"Eliteserien"},{"id":"528","name":"Alankomaat","capital":"Amsterdam","color":"#f08c2e","path":"M300.2,393.6L297,392.4L298.4,388.3L293.1,386.6L291.4,384.1L286.6,384L285.5,385.6L277.1,383.1L284.6,384L281.6,379.5L286.5,372.7L289.1,364L299.1,357.9L307.6,357L311.1,359.2L309.6,368L306.6,368.7L309.5,373.3L306.8,375.8L307,378.1L299.8,379.6L302,383.8L301.5,388.2L299,389.9L300.2,393.6Z M284.1,385.2L281.2,387.6L276.9,387.1L276.2,385.3L284.1,385.2Z M303.3,356L301.7,356.4L303.3,356Z M299.6,356.8L297.1,356.7L299.6,356.8Z M292.2,358.9L290.3,359.8L292.2,358.9Z M294.1,357.8L296.4,357.1L294.1,357.8Z M290.1,362.2L288.5,362.7L290.1,360.6L290.1,362.2Z M281.6,380.4L282.8,381.7L279.4,380.8L281.6,380.4Z","cx":293.6,"cy":373.2,"players":["Gakpo","Van Dijk","Dumfries","Xavi Simons","Depay","De Ligt"],"clubs":[["Ajax","Alankomaat"],["PSV Eindhoven","Alankomaat"],["Feyenoord","Alankomaat"]],"nickname":"Oranje","nickFi":"Oranssit","league":"Eredivisie"},{"id":"499","name":"Montenegro","capital":"Podgorica","color":"#48d1cc","path":"M419.9,482.5L430.4,490.3L427.7,491.4L426.7,494.3L424.1,492.9L420.7,498L421.2,501.5L413,494.1L413.2,488.7L416.8,484.7L418.4,485.3L417.9,482.4L419.9,482.5Z","cx":420.8,"cy":489.9,"players":["Joveljić","Savić"],"clubs":[["FK Budućnost","Montenegro"]],"nickname":"Hrabri Sokoli","nickFi":"Rohkeat haukat","league":"Prva CFL"},{"id":"498","name":"Moldova","capital":"Chișinău","color":"#d2b48c","path":"M487.3,425.7L495.7,423L510,429.4L510,435.3L513.7,438L514,441.8L516.8,443.4L519.1,448.4L508.4,447.9L508.3,452.9L504.3,459.3L501.7,460.1L500.4,458.3L501.9,445.7L500.4,441.6L490.5,427L487.3,425.7Z","cx":504.1,"cy":441.4,"players":[],"clubs":[["Sheriff Tiraspol","Moldova"]],"nickname":"Selectionata","nickFi":"Valitut","league":"Super Liga (Moldova)"},{"id":"470","name":"Malta","capital":"Valletta","color":"#daa520","path":"M377.9,566.1L376,564.8L377.9,566.1Z M375.6,564.3L374.4,564L375.6,564.3Z","cx":376.2,"cy":564.9,"players":[],"clubs":[["Hibernians","Malta"],["Valletta FC","Malta"]],"nickname":"Knights","nickFi":"Ritarit","league":"Maltese Premier League"},{"id":"807","name":"Pohjois-Makedonia","capital":"Skopje","color":"#cd853f","path":"M441.4,497.2L447.9,496L452.6,499.7L454.5,503.2L453.8,507.2L441.5,512.6L433.9,512.2L431.6,508.1L432.2,501.5L441.4,497.2Z","cx":443.1,"cy":503.5,"players":["Elmas","Bardhi","Pandev"],"clubs":[["FK Shkupi","Pohjois-Makedonia"]],"nickname":"Crveni Risovi","nickFi":"Punaiset ilvekset","league":"Prva Liga"},{"id":"442","name":"Luxemburg","capital":"Luxemburg","color":"#82c0cc","path":"M301.3,401.9L304.7,406.1L303.4,410.6L298.3,409.5L297.9,404.5L300,401.3L301.3,401.9Z","cx":301,"cy":405.1,"players":[],"clubs":[["F91 Dudelange","Luxemburg"]],"nickname":"Roud Léiwen","nickFi":"Punaiset leijonat","league":"BGL Ligue"},{"id":"440","name":"Liettua","capital":"Vilna","color":"#45b05a","path":"M435.9,330.7L437.3,325.7L435.9,330.7Z M452.3,344L452.9,337.1L450.5,333.9L438.4,330.9L436.7,318.9L442.2,315.2L453.3,314L464.6,316L471.1,313.8L473.2,317L478.6,318.4L487,324.9L485.8,329.7L488.7,330.7L479.6,337.1L477.5,344.4L479.4,346.9L476.7,345L471.4,347.1L470.4,349.5L459.5,350.3L457.8,346.3L452.3,344Z","cx":461.9,"cy":332.4,"players":[],"clubs":[["FK Žalgiris","Liettua"]],"nickname":"Rinktinė","nickFi":"Maajoukkue","league":"A Lyga"},{"id":"438","name":"Liechtenstein","capital":"Vaduz","color":"#ff8c94","path":"M332.7,440.6L332.2,438L332.7,440.6Z","cx":332.5,"cy":439.7,"players":[],"clubs":[],"nickname":"Nati","nickFi":"Maajoukkue","league":"FL1 (Liechtenstein)"},{"id":"428","name":"Latvia","capital":"Riika","color":"#8b6a2a","path":"M487,324.9L478.6,318.4L473.2,317L471.1,313.8L464.6,316L445.7,313.9L436.7,318.9L436.9,307.5L442.9,296L450.4,293.6L457,303.5L462.9,304.7L466.9,301L466.4,291.3L475.1,288.5L485.8,296.4L495,296.7L498.2,300.3L496.5,307.2L498.4,307.1L500.7,311.8L501.1,317.8L495.9,323L491.2,322.5L487,324.9Z","cx":474.6,"cy":308.7,"players":[],"clubs":[["RFS Riika","Latvia"]],"nickname":"11 vilki","nickFi":"11 sutta","league":"Virslīga"},{"id":"380","name":"Italia","capital":"Rooma","color":"#4caf7a","path":"M309.5,454.4L316.5,454.4L322.2,448.1L322.5,450.5L327.7,455.3L329.8,447.7L337.7,450.6L337.3,446.2L340.4,446.8L340.6,443L345.5,444.1L347.8,441.6L356.2,440.3L358.2,445L370.1,447.2L367.2,450.3L369.4,451.4L368.1,453.6L371.4,458.4L369.4,456.2L365.6,456.2L357.1,460.1L356.7,462.6L359.4,465.8L356.9,468.7L358.2,474.5L368.8,482.1L372.9,492.2L377.7,497.2L383.4,500.7L392.4,501.2L390,505.5L412.1,518.1L413.5,521L412.2,524.1L407.8,519.1L399.4,517.1L395.7,524.9L401,528.9L401.6,533L396.5,535.1L395.9,539.3L391.5,544.3L388.4,544.3L387.7,541.8L392.8,533.6L388.2,522.3L381.4,519.5L379.7,514.8L375.9,515.6L377,514.1L373.2,513.2L370.4,508.5L364.1,508.2L351.4,496.7L346.5,495.3L347.1,494L341.2,489L336.9,476.9L325.3,472.2L318.4,478.6L313.8,479.8L315.1,475.2L309,473.9L309.2,467.4L306,464.6L310.7,460.7L307.4,456.6L309.5,454.4Z M340.1,490.3L340.3,491.9L337.7,491.6L340.1,490.3Z M355.1,556.7L354.2,555.8L355.1,556.7Z M387.1,541.3L382.8,549.4L384.5,553.2L382.9,557.5L377.8,556.5L358.6,545.6L361.3,541.7L362.9,543.3L366.9,541.7L370.9,543.9L387.1,541.3Z M333.2,512.5L334.7,516.7L332.6,531.2L327.9,530.4L327.1,533.4L324.3,533.8L322.2,530.7L323.3,523.9L320.4,512.1L323.6,512.8L329.5,508.3L333.2,512.5Z M322.7,532.2L322.2,533.3L322.7,532.2Z","cx":355.3,"cy":499.3,"players":["Donnarumma","Chiesa","Barella","Bastoni","Dimarco","Tonali","Raspadori"],"clubs":[["Juventus","Italia"],["AC Milan","Italia"],["Inter Milan","Italia"],["Napoli","Italia"],["AS Roma","Italia"],["Lazio","Italia"],["Atalanta","Italia"]],"nickname":"Azzurri","nickFi":"Siniset","league":"Serie A"},{"id":"372","name":"Irlanti","capital":"Dublin","color":"#45b895","path":"M155.6,350.3L152.7,349.4L155.6,350.3Z M180.3,333.4L177.3,338.1L174.1,339.1L175.5,340.6L171.9,342.6L176.8,347.1L179.4,347.2L182.3,343.3L185.5,348.3L189.8,348.4L188.2,350L191.1,364.2L187.2,372.2L188.5,373.5L182.6,373.5L172.7,379.3L169.6,378.4L170.1,380.4L165.9,382.5L156.6,383.9L159.4,381.2L154,382.3L158.7,378.6L152,379.6L155.9,375.2L151.6,374.6L157.2,373.5L156,371.4L158.5,369.4L166.2,367.6L164.3,366.6L155.9,369.1L161.5,361.8L164.8,360.3L154.3,357.4L154,355.5L157.6,354.7L156,353L158.9,351.9L155.9,351.1L156.4,347.8L154.3,346L168.3,345.7L167.6,344.2L172,339.9L166.3,339.4L169.8,336.3L170.8,332.6L176.3,331L176.3,335.2L179.5,329.4L182.7,331.2L180.3,333.4Z","cx":167.9,"cy":356.1,"players":["Coleman","Doherty","Bazunu"],"clubs":[["Shamrock Rovers","Irlanti"]],"nickname":"Boys in Green","nickFi":"Pojat vihreässä","league":"League of Ireland"},{"id":"352","name":"Islanti","capital":"Reykjavik","color":"#5b8fa8","path":"M104.8,141.2L113.4,138L108.7,143.8L112.5,145.5L111.3,150.7L115.3,150.2L114.5,154.6L117.3,153.2L122.3,155.7L120.6,159L122.5,165.3L120.2,166.2L118.4,171.1L115.4,171.1L113.1,177.5L100.1,183.3L94.9,188L84.2,190.9L83,194.3L76.6,196.7L62.6,193.9L59.9,191.4L60.7,189.2L58.5,190.4L54,186.5L51.3,188.2L40.4,188.7L39.9,183.9L41.7,185.6L45.8,184.1L51.2,178.2L45.8,179.4L46.7,175.5L50,173.4L44.8,175.1L42.1,170.1L34.1,169.5L29.8,171.2L27.9,168.8L39.1,165.1L47.2,165.1L48.3,162.3L45.9,163.6L41.7,162.2L47.7,157.1L38.1,154.5L29.1,157.9L23.8,155.6L25.9,153.7L29.4,155.3L27.3,150.5L31.6,152.4L34.6,151L29.6,149L32.5,148.3L30.2,145L33.3,145.4L31.8,144L33.1,142.2L37,146.2L40.3,145.4L40.7,148.6L42.3,147.8L42.2,144.5L37.7,141.5L41.9,140.4L36.1,138.9L38.2,136.7L42.4,137L51.7,145.4L51.9,151.2L49.4,151.5L54.2,160.7L57.1,153.3L60.3,154.6L62.5,143.8L69.1,150.6L70,144.3L74.9,142.1L81.3,151.3L79.9,142.6L83.4,142.9L86.6,146.6L90.2,141.7L93.1,143.3L96.3,141.8L95.8,136.6L98.4,135L100.8,135.2L104.8,141.2Z","cx":64.1,"cy":158.9,"players":["Sigurdsson","Gudjohnsen","Finnbogason"],"clubs":[],"nickname":"Strákarnir okkar","nickFi":"Meidän pojat","league":"Besta deild"},{"id":"348","name":"Unkari","capital":"Budapest","color":"#66cdaa","path":"M446.5,423.9L453.3,429.6L445.3,435.1L436.6,450.6L423.7,451.4L413,456.3L407.3,456L391.8,443L395,441.3L394.9,436.4L397.1,434.7L394.8,433L400.6,432.6L401.3,428.9L406.9,431.8L415.7,431.6L417.3,428.3L423.8,426.2L426.8,427.1L431.6,422.3L440.4,422L442.8,424.6L446.5,423.9Z","cx":419.7,"cy":434.4,"players":["Szoboszlai","Gulácsi","Sallai","Orbán"],"clubs":[["Ferencváros","Unkari"]],"nickname":"Nemzeti Tizenegy","nickFi":"Kansallinen yksitoista","league":"NB I"},{"id":"300","name":"Kreikka","capital":"Ateena","color":"#4682b4","path":"M432.8,539.6L434.1,542.9L430.4,541.7L432.8,539.6Z M435.3,545.7L436.2,546.7L434.6,547.2L432.8,545.2L435.3,545.7Z M433.4,537.2L433.5,534.7L433.4,537.2Z M434.1,540.1L432.9,538.5L434.1,540.1Z M427.9,528.3L424,524.7L426.5,524.6L427.9,528.3Z M458.2,533.4L464.7,536.7L468.4,543.9L456.7,535.1L453.3,534.6L458.2,533.4Z M461.5,531.7L459.8,530.7L461.5,531.7Z M462.5,531.3L463.2,530.1L462.5,531.3Z M469.6,535L467.9,533.2L469.6,535Z M470.5,515.4L468.2,515L469.1,513.4L470.5,515.4Z M454.9,562.6L454,560.6L454.9,562.6Z M492.3,570.1L492.7,566.4L492.3,570.1Z M490.9,554.6L489.7,553.3L490.9,554.6Z M490.2,557L493.9,555.6L490.2,557Z M477.5,554.5L475.8,553.4L477.3,552.1L477.5,554.5Z M475.1,553.5L473.5,553.8L475.1,553.5Z M476,557.6L475.2,556.4L476,557.6Z M489.1,545.7L491.2,546.7L486.9,546.6L489.1,545.7Z M481.9,548.6L484.8,547.1L481.9,548.6Z M480.4,556.4L482.2,555.2L480.4,556.4Z M485.8,558.5L484.1,558.9L485.8,558.5Z M467.4,550.6L467.4,549.2L467.4,550.6Z M468.4,556.7L466.5,557.8L468.4,556.7Z M472.5,546.2L469.9,544.1L472.5,546.2Z M474.9,547.9L472.5,547.1L474.9,547.9Z M482.5,541.3L480.5,540.8L480.2,537.5L483.1,537.9L482.5,541.3Z M485.4,529.4L485.9,533.3L482.6,532.1L484.1,530.8L480.2,530.8L485.4,529.4Z M478.8,517.5L476.6,516.9L478.8,517.5Z M476.5,522.3L475.8,524.2L473.1,523.8L473.1,522.1L476.5,522.3Z M498.4,565.3L497.2,562.8L501.9,560.1L498.4,565.3Z M462.1,569.4L465,568.8L466.7,571.2L479.2,571.3L479.7,573.6L484.5,571.6L483.1,574.7L470.7,575.5L467.7,573.2L460.2,572.5L459.6,569.4L462.1,569.4Z M484.5,503.2L487.3,506.7L482,514.2L473.5,511.2L461.3,513.9L462.3,517.6L466.6,520.5L461,518.5L463,522.5L458.3,519.3L460.5,522.6L458,522.3L457.2,519.8L453.5,517.8L453.7,515.7L451,516.7L450.7,521.7L457.4,531.1L455.8,531.9L454.3,529.4L453,530.2L455,532.6L450.5,534.4L463.2,540.7L464,546.7L459,543.3L454.7,544.9L458.8,549.6L455.9,550.7L451.9,548.5L455.9,559.9L451.9,556.3L449.2,559.7L446.1,553.9L444.4,556.9L441.6,553.3L442.4,550.1L437.5,545.2L439.9,541.6L444.9,540.2L453.7,544.1L456.1,542.2L449.2,539L440.6,540.2L439.3,538.5L438,540L434.2,534.3L437.3,534.1L437.4,532.7L434.3,532.9L430,529.5L427.2,525.3L429.1,525.9L430,522.4L433.2,520.9L436.3,516L436,512.8L441.5,512.6L445.3,509.7L464,505.3L468.2,505L474.8,508.5L480.9,507.7L482.8,506.9L482.4,503.3L484.5,503.2Z","cx":463.5,"cy":539.9,"players":["Pavlidis","Tzolis","Bakasetas"],"clubs":[["Olympiakos","Kreikka"],["Panathinaikos","Kreikka"],["PAOK","Kreikka"],["AEK Ateena","Kreikka"]],"nickname":"Ethniki","nickFi":"Maajoukkue","league":"Super League (Kreikka)"},{"id":"276","name":"Saksa","capital":"Berliini","color":"#6a5a9f","path":"M332.2,434.9L323.6,431.8L322.1,434.1L314.4,433.9L314.9,427L319.6,416.7L306.9,414.3L303.4,410.6L304.7,406.1L301.2,403L303.3,397.6L299,390.3L302,384.9L299.8,379.6L307,378.1L306.8,375.8L309.5,373.3L306.5,369.7L309.6,368L311.2,354L318.4,353.5L319.4,356.6L321.4,354.7L322.9,357.7L324,350.9L329.3,351.2L334.5,355.4L327.2,350.2L326.6,345.4L324.2,344.9L327.1,341.4L324.5,336.1L335.5,337.9L336.8,340.8L335.3,342.4L343.1,344.6L345.7,343.7L344.8,349.2L349.2,349.9L359.9,342.4L370.3,346.9L371.6,351.2L375.1,352.9L376.5,360.4L374,364.9L378.4,369.7L379.6,376L378.2,379.2L382,387L379.7,392.7L375.7,389.8L376.1,391.7L363.2,398.2L359.6,398.3L357.2,401.1L355.5,399.4L359.3,404.8L358.2,406.9L360.8,411.1L371.1,419.3L370.9,421.6L368.1,421.6L367.1,424.4L361.5,427.6L363.9,435.4L356.6,432.5L346,436.5L340.5,434.5L338.2,437.9L335.1,434.5L332.2,434.9Z M370.2,343.7L367.5,345.6L365.4,344.5L366.8,339.1L370.2,343.7Z M374.7,349.8L372.1,350.8L371.2,347.3L374.7,349.8Z M348.2,343.2L346,341.7L348.2,343.2Z M321.2,337.8L322.5,333.9L321.8,336.2L324.1,336.3L321.2,337.8Z M323.7,338.9L322,338.9L323.7,338.9Z","cx":341.6,"cy":376,"players":["Musiala","Wirtz","Sané","Havertz","Müller","Kimmich","Neuer","Kroos"],"clubs":[["Bayern München","Saksa"],["Borussia Dortmund","Saksa"],["Bayer Leverkusen","Saksa"],["RB Leipzig","Saksa"]],"nickname":"Die Mannschaft","nickFi":"Joukkue","league":"Bundesliga"},{"id":"250","name":"Ranska","capital":"Pariisi","color":"#3b82c4","path":"M331.8,490.9L332.5,498.2L329.1,506.9L325.7,504.6L323.5,496L325.8,493.1L330.3,491.9L330.7,488.5L331.8,490.9Z M314.9,434L309,435.8L300,450.9L302.1,451.2L304.1,448.3L307.3,448.6L309.5,454.4L307.5,457L310.7,460.7L306,464.6L309.2,467.4L309,473.9L315.1,475.2L313.8,479.8L301.3,487.8L291.7,483.6L288.5,484.4L281.3,482.2L273.5,489.6L275,495.1L264.2,496L261.3,493.2L252.8,490.5L251.5,492.2L245.4,492.2L232.6,488.1L233,485.9L229.5,484L232.3,482.2L236,469.1L234.5,469.3L236,459.1L240.8,465.4L238.6,459.8L235,456.9L236.5,456.6L235.4,449.7L229.6,447.3L227.1,443.7L226.3,438.6L230,438.7L223.1,437.5L223.8,435.5L220.5,433.6L206.7,431.2L203.4,428.5L206.6,426.8L204.3,425.3L207.3,425.2L202.6,423.3L204.7,421.2L216.5,418.4L221.4,422.2L233.3,420.8L229,407.6L234.4,407.6L235.5,411.4L244.3,412.6L249.6,410.6L247,409.8L247.5,407.3L257.1,403.5L260.3,400.2L261,391.9L268.7,389.1L271.6,394.2L274,393.3L279.3,399.5L283.7,400.3L283.4,403.9L287,404L289.5,401.5L290,406.2L295.8,409.8L302.4,410L306.9,414.3L319.6,416.7L314.9,427L314.9,434Z M235.1,454.6L233.2,452.9L235.1,454.6Z","cx":267.3,"cy":447.5,"players":["Mbappé","Griezmann","Dembélé","Tchouaméni","Camavinga","Koundé","Thuram"],"clubs":[["Paris Saint-Germain","Ranska"],["Olympique Marseille","Ranska"],["Olympique Lyon","Ranska"],["AS Monaco","Ranska"],["Lille","Ranska"]],"nickname":"Les Bleus","nickFi":"Siniset","league":"Ligue 1"},{"id":"246","name":"Suomi","capital":"Helsinki","color":"#4a90a8","path":"M464.9,149.9L460.5,138L463.4,129L460.5,123.5L461.1,115.8L458.5,114.6L460.2,104.1L453.1,94.8L445.3,91.3L432.9,79.4L436.9,79.3L437.6,74.4L441.7,73.8L449.1,86.7L457.3,88.4L463.5,84.9L472,89.7L479.4,80.5L481.7,64.8L486.4,58.5L491.9,58.7L498.8,54.9L503.5,60.7L510.1,64.4L511.9,69.1L507.4,76.1L508.5,79.7L503.5,82.5L506.8,84L504,92.1L506,98.8L511.9,101.7L517.8,110.4L509.4,127.2L518.7,150.3L518.8,152.4L515.3,153.5L514.4,161.4L516.3,163.2L514.3,166.7L518.9,171.3L517.8,175.4L522.7,184L517.8,190.5L528.6,200.3L531.9,205.6L528.7,213.7L497.9,247.8L486.5,249.8L486.8,246.2L485.1,249.7L481.2,248.8L482,251L479.4,252.3L478.5,251.2L467.5,256.4L458.6,257L454.6,259.9L456.2,256.4L453.6,253.3L451.7,256.2L449.5,256.3L450.7,250.4L440.2,246.7L439.7,238.8L441.8,229.5L438.6,222.5L439.4,217.3L437.2,211.1L440.6,203.6L442.2,203.5L441.2,200.4L448.2,198.4L448.2,194.8L459.9,184.7L468.5,170L475.2,168.8L475.7,156.5L469.6,152.6L469.2,148.8L464.9,149.9Z M445.3,251.1L443.8,248.9L445.3,251.1Z M438.2,199.7L440,200.5L438.6,201.4L438.2,199.7Z M446.9,250.6L449.1,251.7L448.6,254L446,252L446.9,250.6Z M440.4,247.9L439,248.7L438.3,246.3L440.4,247.9Z M443.8,254.4L442.6,254.9L443.8,254.4Z M442,255L440.7,254.7L442,255Z M471.2,166.2L468.7,166.5L468.7,165.2L472.3,164.9L471.2,166.2Z","cx":470.1,"cy":176.6,"players":["Pukki","Kamara","Hradecky","Lod","Hämäläinen"],"clubs":[["HJK","Suomi"]],"nickname":"Huuhkajat","nickFi":"Huuhkajat","league":"Veikkausliiga"},{"id":"233","name":"Viro","capital":"Tallinna","color":"#4ecdc4","path":"M493.9,296.7L485.8,296.4L475.1,288.5L466.4,291.3L468.3,283.6L464.5,285.1L461.4,283.5L459,278.8L460.6,276.7L458.3,274.6L458.9,270.1L464.2,268.5L466.9,265.5L476.6,264.7L477.2,262.8L490.5,265.9L499.9,265.3L501.1,267.2L494.6,276.7L495.1,285L497.8,291.3L493.9,296.7Z M450.9,279.4L457.3,282.1L448.7,285.8L445.3,290.4L447.1,286.8L444.3,285.1L444.1,281.4L450.9,279.4Z M453.7,276.1L450.3,278.3L449.1,275.5L445.9,274.2L451.2,271.9L453.6,273.4L453.7,276.1Z M457.5,280.5L455.4,278.8L457.5,280.5Z","cx":465.7,"cy":279.3,"players":[],"clubs":[["Flora Tallinna","Viro"]],"nickname":"Sinisärgid","nickFi":"Sinipaidat","league":"Meistriliiga"},{"id":"208","name":"Tanska","capital":"Kööpenhamina","color":"#c0504d","path":"M359.8,323.2L356.6,327.9L358.4,330.6L355.5,332L355.1,337.4L353.4,338L351.5,332L348.2,331.8L347.1,329.9L345.4,324.1L348.5,323.7L351.3,320.6L353,324.5L353.4,320.5L357.6,318.1L360.2,319.5L359.8,323.2Z M334.2,337.3L324.5,336.1L324,328.6L319.6,325.9L319.9,310.8L324.5,312.5L326.4,308.9L329.2,309.4L329.7,304.7L327.4,304.6L325.4,309L322.6,310L320.8,308.6L322.2,305.1L324,303.1L331.4,302.1L336.2,295.8L342.1,293.4L339.1,310.6L344.9,313.3L343.4,316.3L339.9,316.2L338.2,322L335.7,322.3L336.5,323.9L332.8,327.5L333.5,330.8L331.6,334.2L333.7,334.7L334.2,337.3Z M342.3,325.8L343.6,332.8L340.5,334L336.4,332.3L335.3,327.2L342.3,325.8Z M348.8,336.3L352.3,337.5L352.5,339.4L349.7,340.1L345.9,338L346.1,335.6L348.8,336.3Z M343.2,338.4L342.2,336.9L345.1,332.4L343.2,338.4Z M359.6,335.2L355.7,336L357.1,333.8L359.6,335.2Z M360.7,326L360.1,324.7L360.7,326Z M340.9,336.9L338.3,335.3L340.9,336.9Z M337.1,336.4L334.7,336.1L334.5,333.7L337.1,336.4Z M342,323.2L341.5,320.1L342,323.2Z M346.1,300.9L344.4,300.8L346.4,299.7L346.1,300.9Z M382.6,334.4L379,333.2L379.7,330.4L383.1,332.6L382.6,334.4Z","cx":344.4,"cy":324.9,"players":["Eriksen","Højlund","Hjulmand","Schmeichel"],"clubs":[["FC København","Tanska"],["Brøndby","Tanska"]],"nickname":"Danish Dynamite","nickFi":"Tanskan dynamiitti","league":"Superligaen"},{"id":"203","name":"Tšekki","capital":"Praha","color":"#82a0bc","path":"M416.6,409.8L410.5,413.1L406.9,417.8L401.2,418.4L399.6,421.4L395.9,418.9L391.5,419.5L381.8,416.3L379,421.4L374.5,421.7L360.8,411.1L358.2,406.9L359.3,404.8L355.5,399.4L357.2,401.1L359.6,398.3L363.2,398.2L376.1,391.7L375.7,389.8L379.3,392.8L381.8,390.1L391,395.5L394.7,395.8L392.8,397.9L396.7,402.2L399.9,400.4L398.9,397.9L403.8,400.2L406.4,399.5L405.4,401.7L414.2,405L416.6,409.8Z","cx":387.6,"cy":405.3,"players":["Schick","Souček","Coufal","Hložek","Provod"],"clubs":[["Slavia Praha","Tšekki"],["Sparta Praha","Tšekki"]],"nickname":"Nároďák","nickFi":"Kansallinen joukkue","league":"Chance Liga"},{"id":"196","name":"Kypros","capital":"Nikosia","color":"#8db6b0","path":"M542.5,573.1L554.6,575L544.6,579.2L540.1,577.6L538.9,575.3L542.5,573.1Z","cx":543.9,"cy":575.6,"players":[],"clubs":[["APOEL Nikosia","Kypros"],["Omonia Nikosia","Kypros"]],"nickname":"Galanolevki","nickFi":"Sinivalkoiset","league":"First Division (Kypros)"},{"id":"191","name":"Kroatia","capital":"Zagreb","color":"#6495ed","path":"M369,459.3L376.1,459.7L377.9,457.6L380.5,459.9L384.9,459.9L384.3,456.9L387.8,455.1L387.6,451.1L393,449L393.8,447L407.3,456L413,456.3L417.3,454.3L418.2,460.7L421.8,463.2L418.7,463.8L418.2,467L415.1,464.5L399.3,462.1L393.6,465.3L389,463.3L388.5,468.2L393.6,475.7L402.5,483.5L405.3,489.3L399.1,484.2L390.8,482.7L383.6,475.1L386.1,474L381.7,470.1L380.6,464.4L377.8,461.9L375.6,461.4L371.5,467.3L369,459.3Z M396.8,488.7L401.7,489.6L396.8,488.7Z M401.8,487.2L394.3,486.2L401.8,487.2Z M398.1,485.6L394.8,484.7L398.1,485.6Z M383.9,476.4L382.4,475.3L383.9,476.4Z M380.1,465.7L376.9,464.5L378,462.7L380.1,465.7Z M380.3,468.3L379,467.2L380.3,468.3Z M383.6,473.2L379.5,469L383.6,473.2Z M383.6,478L380.6,475.2L383.6,478Z M377.2,469.4L376,463.4L377.2,469.4Z M405.5,491.3L403.1,491.1L405.5,491.3Z M413,493.7L400.4,488.5L407.3,489.8L413,493.7Z","cx":391.6,"cy":471.6,"players":["Modrić","Kovačić","Gvardiol","Kramarić","Brozović"],"clubs":[["Dinamo Zagreb","Kroatia"],["Hajduk Split","Kroatia"]],"nickname":"Vatreni","nickFi":"Tuliset","league":"HNL"},{"id":"100","name":"Bulgaria","capital":"Sofia","color":"#a0855b","path":"M499.9,500.3L495.5,500.9L492.9,498.9L487.2,500.4L482.4,503.3L482.8,506.9L480.9,507.7L474.8,508.5L468.2,505L453.7,507.4L454.4,502.9L448.5,496.4L450.2,494.6L449.3,491L454.2,486.5L449.9,482.7L449,477.5L451.7,474.4L454.7,476.2L453.7,479L477.1,480.9L491.5,475.2L505.1,480.1L504.9,482.9L501,484.1L498.7,491.5L495.1,494.7L499.9,500.3Z","cx":475.3,"cy":492.5,"players":["Despodov","Kraev"],"clubs":[["Ludogorets","Bulgaria"],["CSKA Sofia","Bulgaria"]],"nickname":"Lavovete","nickFi":"Leijonat","league":"Parva Liga"},{"id":"070","name":"Bosnia ja Hertsegovina","capital":"Sarajevo","color":"#db7093","path":"M419.9,482.5L417.9,482.4L418.4,485.3L416.8,484.7L413.2,488.7L413.2,493.6L406.1,489.8L388.5,468.2L389,463.3L393.6,465.3L399.3,462.1L421,466.6L419.2,472.9L423.4,477L420.4,477.5L422.6,481.3L419.9,482.5Z","cx":411.9,"cy":477.9,"players":["Džeko","Kolašinac","Pjanić"],"clubs":[["FK Sarajevo","Bosnia ja Hertsegovina"],["Željezničar","Bosnia ja Hertsegovina"]],"nickname":"Zmajevi","nickFi":"Lohikäärmeet","league":"Premier Liga (BiH)"},{"id":"056","name":"Belgia","capital":"Bryssel","color":"#e8c840","path":"M284.1,385.2L291.4,384.1L293.1,386.6L298.7,388.7L297.2,392.9L302.4,395.7L303.5,399.3L297.9,404.5L298.3,409.5L295.8,409.8L290,406.2L289.5,401.5L287,404L283.4,403.9L283.7,400.3L279.3,399.5L274,393.3L271.6,394.2L269.4,392L268.7,389.1L275.1,385.6L281.2,387.6L284.1,385.2Z","cx":286.9,"cy":395.6,"players":["De Bruyne","Lukaku","Doku","Trossard","Courtois","Openda"],"clubs":[["Club Brugge","Belgia"],["Anderlecht","Belgia"],["Genk","Belgia"]],"nickname":"Rode Duivels","nickFi":"Punaiset paholaiset","league":"Pro League"},{"id":"112","name":"Valko-Venäjä","capital":"Minsk","color":"#7eb89e","path":"M533.9,375.5L527.7,375.9L524.8,378.3L522.8,386.8L519.4,384L512,385.2L509.8,381.9L506.4,384.6L501.4,382.2L497.1,384L492,380.3L479.7,377.9L466.8,378.7L459.9,383.4L460.4,376.4L456,373L462.6,367.3L458.8,350L470.4,349.5L471.4,347.1L476.7,345L479.4,346.9L477.5,344.4L479.6,337.1L488.7,330.7L485.8,329.7L487,324.9L491.2,322.5L495.9,323L500.1,318L512.2,320.9L513.2,324.7L520,322.3L526.1,326.4L526.8,334L525.2,337.9L528.4,340.2L527.6,342.1L530.6,346.3L534.5,348.7L533.8,351.8L540.1,353.5L542.5,357.3L537.3,361.9L530.8,360.5L529.3,363L532.1,366.5L533.9,375.5Z","cx":504.6,"cy":355.4,"players":["Dragun"],"clubs":[["BATE Borisov","Valko-Venäjä"],["Dinamo Minsk","Valko-Venäjä"]],"nickname":"Belye Kryly","nickFi":"Valkoiset siivet","league":"Vyšejšaja Liha"},{"id":"040","name":"Itävalta","capital":"Wien","color":"#c77dba","path":"M332.2,438L332.2,434.9L334.3,434.2L338.2,437.9L340.5,434.5L346,436.5L356.6,432.5L363.9,435.4L362,427L367.1,424.4L368.1,421.6L370.9,421.6L371.1,419.3L373.2,421.4L379,421.4L381.8,416.3L398.9,420.1L401.3,428.9L400.6,432.6L394.8,433L397.1,434.7L394.9,436.4L395.1,441.1L390.5,445.3L381.9,445.9L377.8,448.6L358.2,445L356.2,440.3L347.8,441.6L345.5,444.1L339.7,441.5L337.7,443.2L332.7,440.6L332.2,438Z","cx":364.7,"cy":434.1,"players":["Alaba","Arnautović","Sabitzer","Laimer"],"clubs":[["Red Bull Salzburg","Itävalta"],["Rapid Wien","Itävalta"]],"nickname":"Wunderteam","nickFi":"Ihmejoukkue","league":"Bundesliga (Itävalta)"},{"id":"020","name":"Andorra","capital":"Andorra la Vella","color":"#ffcc00","path":"M261.3,494.3L259,495.1L258.8,493.3L261.3,494.3Z","cx":260.1,"cy":494.3,"players":[],"clubs":[["FC Santa Coloma","Andorra"]],"nickname":"Tricolor","nickFi":"Kolmiväri","league":"Primera Divisió"},{"id":"008","name":"Albania","capital":"Tirana","color":"#9370db","path":"M421.2,501.5L420.7,498L424.5,492.7L431.9,498.1L431.6,508.1L436.5,515.3L433.2,520.9L430,522.4L429.1,525.9L421.1,517.7L423.4,504L421.2,501.5Z","cx":427,"cy":508.8,"players":["Asllani","Broja","Bajrami","Djimsiti"],"clubs":[["KF Tirana","Albania"]],"nickname":"Kuq e Zi","nickFi":"Puna ja musta","league":"Kategoria Superiore"}];
+const withPlayers=C.filter(c=>c.players&&c.players.length>0);
+const withClubs=C.filter(c=>c.clubs&&c.clubs.length>0);
+const withNick=C.filter(c=>c.nickname&&c.nickname.length>0);
+const withLeague=C.filter(c=>c.league&&c.league.length>0);
+
+let mode='',cur=null,score=0,total=0,streak=0,used=[],paths={},questionPool=[];
+
+// === MAP INIT ===
+function initMap(){
+  const svg=document.getElementById('mSvg');
+  C.forEach(c=>{
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+    p.setAttribute("d",c.path);p.setAttribute("fill",c.color);p.setAttribute("class","cp");p.dataset.id=c.id;
+    p.addEventListener("click",e=>{e.stopPropagation();onClick(c)});
+    svg.appendChild(p);paths[c.id]=p;
+  });
+  C.forEach(c=>{
+    const t=document.createElementNS("http://www.w3.org/2000/svg","text");
+    t.setAttribute("x",c.cx);t.setAttribute("y",c.cy);
+    const sm=['442','438','492','674','336','470','020','196','499','705'].includes(c.id);
+    t.setAttribute("class","cl"+(sm?" sm":""));t.dataset.lid=c.id;t.textContent="";
+    svg.appendChild(t);
+  });
+}
+
+// === PAN & ZOOM ===
+const mapArea=document.getElementById('mapArea');
+const svg=document.getElementById('mSvg');
+let scale=1,tx=0,ty=0,isDrag=false,lastX=0,lastY=0;
+let pinchDist0=0,scale0=1;
+
+function applyTransform(){
+  // Clamp
+  const aw=mapArea.clientWidth,ah=mapArea.clientHeight;
+  const sw=800*scale,sh=600*scale;
+  if(sw<aw){tx=(aw-sw)/2}else{tx=Math.min(0,Math.max(aw-sw,tx))}
+  if(sh<ah){ty=(ah-sh)/2}else{ty=Math.min(0,Math.max(ah-sh,ty))}
+  svg.style.width=sw+'px';svg.style.height=sh+'px';
+  svg.style.transform='translate('+tx+'px,'+ty+'px)';
+}
+function fitMap(){
+  const aw=mapArea.clientWidth,ah=mapArea.clientHeight;
+  scale=Math.min(aw/800,ah/600);tx=0;ty=0;applyTransform();
+}
+function zoomIn(){const c=getCenter();zoomAt(c.x,c.y,1.4)}
+function zoomOut(){const c=getCenter();zoomAt(c.x,c.y,1/1.4)}
+function zoomReset(){fitMap()}
+function getCenter(){return{x:mapArea.clientWidth/2,y:mapArea.clientHeight/2}}
+function zoomAt(cx,cy,factor){
+  const ns=Math.max(0.3,Math.min(6,scale*factor));
+  const f=ns/scale;
+  tx=cx-(cx-tx)*f;ty=cy-(cy-ty)*f;
+  scale=ns;applyTransform();
+}
+
+// Mouse
+mapArea.addEventListener('mousedown',e=>{if(e.button===0){isDrag=true;lastX=e.clientX;lastY=e.clientY;mapArea.style.cursor='grabbing'}});
+window.addEventListener('mousemove',e=>{if(isDrag){tx+=e.clientX-lastX;ty+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;applyTransform()}});
+window.addEventListener('mouseup',()=>{isDrag=false;mapArea.style.cursor=''});
+mapArea.addEventListener('wheel',e=>{e.preventDefault();const r=mapArea.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15)},{passive:false});
+
+// Touch
+let touches0=[];
+mapArea.addEventListener('touchstart',e=>{
+  const t=e.touches;
+  if(t.length===1){isDrag=true;lastX=t[0].clientX;lastY=t[0].clientY}
+  else if(t.length===2){isDrag=false;pinchDist0=Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY);scale0=scale}
+},{passive:true});
+mapArea.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  const t=e.touches;
+  if(t.length===1&&isDrag){
+    tx+=t[0].clientX-lastX;ty+=t[0].clientY-lastY;
+    lastX=t[0].clientX;lastY=t[0].clientY;applyTransform();
+  } else if(t.length===2){
+    const d=Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY);
+    const cx=(t[0].clientX+t[1].clientX)/2;
+    const cy=(t[0].clientY+t[1].clientY)/2;
+    const r=mapArea.getBoundingClientRect();
+    const ns=Math.max(0.3,Math.min(6,scale0*d/pinchDist0));
+    const f=ns/scale;
+    tx=(cx-r.left)-(((cx-r.left)-tx)*f);
+    ty=(cy-r.top)-(((cy-r.top)-ty)*f);
+    scale=ns;applyTransform();
+  }
+},{passive:false});
+mapArea.addEventListener('touchend',()=>{isDrag=false});
+
+// === GAME LOGIC ===
+function showMenu(){document.getElementById('modeOv').classList.remove('hidden')}
+function startMode(m){
+  document.getElementById('modeOv').classList.add('hidden');
+  mode=m;score=0;total=0;streak=0;used=[];cur=null;clearHL();
+  showLabels();updS();
+  if(m==='player'){buildPlayerPool();nextQ()}
+  else if(m==='famous'){buildFamousPool();nextFamous()}
+  else if(m==='club'){buildClubPool();nextQ()}
+  else if(m==='nick'){buildNickPool();nextQ()}
+}
+function showLabels(){
+  C.forEach(c=>{
+    const l=document.querySelector('[data-lid="'+c.id+'"]');
+    if(l){const sm=['442','438','492','674','336','470','020'].includes(c.id);l.textContent=sm?'':c.name}
+  });
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
+
+function buildPlayerPool(){
+  questionPool=[];
+  withPlayers.forEach(c=>{c.players.forEach(p=>{questionPool.push({q:'Mistä maasta on '+p+'?',aid:c.id,aname:c.name})})});
+  shuffle(questionPool);questionPool=questionPool.slice(0,25);
+}
+function buildClubPool(){
+  questionPool=[];
+  withClubs.forEach(c=>{c.clubs.forEach(club=>{if(Array.isArray(club))questionPool.push({q:'Missä maassa pelaa '+club[0]+'?',aid:c.id,aname:c.name})})});
+  shuffle(questionPool);questionPool=questionPool.slice(0,25);
+}
+function buildNickPool(){
+  questionPool=[];
+  withNick.forEach(c=>{
+    if(c.nickname){
+      const h=c.nickFi&&c.nickFi!==c.nickname?' ('+c.nickFi+')':'';
+      questionPool.push({q:'"'+c.nickname+'"'+h,aid:c.id,aname:c.name});
+    }
+  });
+  withLeague.forEach(c=>{if(c.league)questionPool.push({q:c.league,aid:c.id,aname:c.name})});
+  shuffle(questionPool);
+}
+function buildFamousPool(){
+  questionPool=[];
+  withPlayers.forEach(c=>{questionPool.push({country:c})});
+  shuffle(questionPool);questionPool=questionPool.slice(0,20);
+}
+
+// CLICK MODES
+function nextQ(){
+  clearHL();document.getElementById('fbA').innerHTML='';document.getElementById('inA').innerHTML='';
+  if(used.length>=questionPool.length){showRes();return}
+  cur=questionPool[used.length];
+  document.getElementById('qT').textContent=cur.q;
+  document.getElementById('subT').textContent='Klikkaa oikeaa maata kartalla';
+}
+function onClick(c){
+  // Show name popup
+  showNamePop(c);
+  
+  if(mode==='player'||mode==='club'||mode==='nick'){
+    if(!cur)return;total++;
+    if(c.id===cur.aid){
+      score++;streak++;paths[c.id].classList.add('ok-pick');
+      fb(true,'Oikein! '+cur.aname+' ⚽');
+    } else {
+      streak=0;paths[c.id].classList.add('no-pick');paths[cur.aid].classList.add('ok-pick');
+      fb(false,cur.aname);
+      // Zoom to correct answer
+      zoomToCountry(cur.aid);
+    }
+    used.push(1);updS();setTimeout(()=>nextQ(),1800);
+  }
+}
+function showNamePop(c){
+  const np=document.getElementById('namePop');
+  document.getElementById('npName').textContent=c.name;
+  let sub=[];
+  if(c.nickname)sub.push(c.nickname);
+  if(c.league)sub.push(c.league);
+  document.getElementById('npSub').textContent=sub.join(' · ');
+  np.classList.add('show');
+  clearTimeout(np._t);np._t=setTimeout(()=>np.classList.remove('show'),2000);
+}
+function zoomToCountry(id){
+  const c=C.find(x=>x.id===id);
+  if(!c)return;
+  const aw=mapArea.clientWidth,ah=mapArea.clientHeight;
+  const ns=2.5;
+  tx=aw/2-c.cx*ns;ty=ah/2-c.cy*ns;
+  scale=ns;applyTransform();
+}
+
+// FAMOUS MODE
+function nextFamous(){
+  clearHL();document.getElementById('fbA').innerHTML='';
+  if(used.length>=questionPool.length){showRes();return}
+  cur=questionPool[used.length];
+  const c=cur.country;
+  paths[c.id].classList.add('hl');
+  zoomToCountry(c.id);
+  document.getElementById('qT').textContent='Nimeä pelaaja: '+c.name;
+  document.getElementById('subT').textContent='';
+  document.getElementById('inA').innerHTML='<input type="text" id="fIn" placeholder="Sukunimi..." onkeydown="if(event.key===\'Enter\')chkF()"/><button class="btn btn-green" onclick="chkF()">OK</button><button class="btn btn-hint" onclick="hintF()">💡</button><button class="btn btn-dim" onclick="skipF()">→</button>';
+  setTimeout(()=>document.getElementById('fIn')?.focus(),200);
+}
+function norm(s){return s.toLowerCase().trim().replace(/[àáâãä]/g,'a').replace(/[èéêë]/g,'e').replace(/[ìíîï]/g,'i').replace(/[òóôõö]/g,'o').replace(/[ùúûü]/g,'u').replace(/[ýÿ]/g,'y').replace(/ñ/g,'n').replace(/ç/g,'c').replace(/š/g,'s').replace(/ž/g,'z').replace(/[čć]/g,'c').replace(/đ/g,'d').replace(/ę/g,'e').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/[őö]/g,'o').replace(/ř/g,'r').replace(/[şș]/g,'s').replace(/[țť]/g,'t').replace(/[ůű]/g,'u').replace(/[źżž]/g,'z').replace(/å/g,'a').replace(/[øœ]/g,'o').replace(/æ/g,'ae').replace(/ł/g,'l').replace(/[^a-z ]/g,'').trim()}
+function chkF(){
+  const inp=document.getElementById('fIn');if(!inp||!cur)return;
+  const a=norm(inp.value);if(!a)return;
+  const c=cur.country;
+  const match=c.players.some(p=>{const parts=norm(p).split(' ');return parts.some(x=>x===a)||norm(p)===a||norm(p).includes(a)});
+  total++;
+  if(match){score++;streak++;fb(true,'Oikein! ⚽')}
+  else{streak=0;fb(false,c.players.slice(0,3).join(', '))}
+  used.push(1);updS();setTimeout(()=>nextFamous(),2000);
+}
+function hintF(){
+  if(!cur)return;const p=cur.country.players;if(!p.length)return;
+  document.getElementById('subT').textContent='💡 '+p[0].substring(0,Math.ceil(p[0].length/2))+'...';
+}
+function skipF(){
+  if(!cur)return;total++;
+  fb(false,cur.country.players.slice(0,2).join(', '));
+  used.push(1);updS();setTimeout(()=>nextFamous(),2000);
+}
+
+function fb(ok,txt){document.getElementById('fbA').innerHTML='<span class="fb '+(ok?'ok':'no')+'">'+(ok?txt:'❌ '+txt)+'</span>'}
+function updS(){
+  document.getElementById('scoreDisp').innerHTML='<small>'+score+' / '+total+'</small>'+(streak>=3?' 🔥'+streak:'');
+}
+function clearHL(){document.querySelectorAll('.cp').forEach(p=>p.classList.remove('hl','ok-pick','no-pick'))}
+
+function showRes(){
+  const pct=total>0?Math.round(score/total*100):0;
+  const emo=pct>=90?'🏆':pct>=70?'⭐':pct>=50?'👍':'💪';
+  document.getElementById('qT').textContent=emo+' '+score+'/'+total+' ('+pct+'%)';
+  document.getElementById('subT').textContent=pct>=90?'Mahtavaa!':pct>=70?'Hienosti!':'Harjoittele lisää!';
+  document.getElementById('fbA').innerHTML='';
+  document.getElementById('inA').innerHTML='<button class="btn btn-gold" onclick="startMode(mode)">🔄 Uudelleen</button><button class="btn btn-green" onclick="showMenu()">Valikko</button>';
+}
+
+// INIT
+initMap();fitMap();
+window.addEventListener('resize',fitMap);
+</script>
+</body>
+</html>
